@@ -27,7 +27,7 @@ The application is built on **Next.js 16 (App Router)** using React Server Compo
 ## Authentication Pattern
 - **Single Password**: No usernames — one shared password (`APP_PASSWORD` env var) protects the entire app.
 - **Session Management**: httpOnly cookie `session` = `<expiresMs>.<HMAC-SHA256>` signed with `SESSION_SECRET`
-  (or a key derived from `APP_PASSWORD`). 24h expiry. Secure in production unless `INSECURE_COOKIES=true`. Lax sameSite.
+  (or a key derived from `APP_PASSWORD`). 24h expiry. `Secure` only when the request is https (`x-forwarded-proto`; `INSECURE_COOKIES=true` forces it off). Lax sameSite.
 - **Route Protection**: `proxy.ts` verifies the signature on every page request (forged/expired cookie -> /login).
   Server actions additionally call `requireAuth()` because they are reachable as plain POSTs.
 - **Login throttle**: 5 attempts per IP per 5 minutes (in memory), constant-time password compare.

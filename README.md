@@ -28,7 +28,6 @@ Requires the PC Lock Windows app with the updated API (`GET /api/status` with `A
     APP_PASSWORD="your-secure-dashboard-password"
     # optional
     SESSION_SECRET="long-random-string"
-    INSECURE_COOKIES=true   # only for production over plain http (no HTTPS)
     ```
     *Note: `APP_PASSWORD` is the single shared password required to log in to the web control panel.
     `SESSION_SECRET` signs the login cookie (derived from `APP_PASSWORD` if unset).*
@@ -94,14 +93,13 @@ To publish the image to Docker Hub under `tm81/pc-lock-control`:
    ```
 
 ### 3. Run the Container
-Run the container by passing the `DATABASE_URL` and `APP_PASSWORD` environment variables. `INSECURE_COOKIES=true` is needed when the dashboard is opened over plain http; drop it behind HTTPS.
+Run the container by passing the `DATABASE_URL` and `APP_PASSWORD` environment variables. The login cookie is marked Secure automatically only when the dashboard is served over HTTPS (directly or via a reverse proxy that sets `X-Forwarded-Proto`), so plain `http://` on a LAN works too.
 
 #### Interactive Mode (for testing)
 ```bash
 docker run --rm -p 3000:3000 \
   -e DATABASE_URL="postgresql://user:password@hostname:5432/dbname?schema=public" \
   -e APP_PASSWORD="your-secure-dashboard-password" \
-  -e INSECURE_COOKIES=true \
   pc-lock-control
 ```
 
@@ -110,7 +108,6 @@ docker run --rm -p 3000:3000 \
 docker run -d --name pc-lock-control -p 3000:3000 \
   -e DATABASE_URL="postgresql://user:password@hostname:5432/dbname?schema=public" \
   -e APP_PASSWORD="your-secure-dashboard-password" \
-  -e INSECURE_COOKIES=true \
   --restart unless-stopped \
   pc-lock-control
 ```
@@ -129,8 +126,6 @@ services:
     environment:
       - DATABASE_URL=postgresql://user:password@hostname:5432/dbname?schema=public
       - APP_PASSWORD=your-secure-dashboard-password
-      # remove if you serve the app over HTTPS
-      - INSECURE_COOKIES=true
     restart: always
 ```
 

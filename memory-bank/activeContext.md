@@ -17,7 +17,11 @@ Security hardening + dependency refresh (2026-10-23). Works with the updated PC 
 - **Schedule**: PC is the source of truth (read via authenticated `/api/status`), DB synced; shows "skipped tonight".
 - **PC API client**: 4s timeouts, Bearer auth, readable errors (wrong password / throttled / refused).
 - Delete asks for confirmation; host field validated (no scheme/port/path).
-- Docker: added `public/` (COPY used to fail); `INSECURE_COOKIES=true` for http-only LAN deployments.
+- Docker: added `public/` (COPY used to fail).
+- **Login loop fix (2026-12-14)**: the session cookie was always `Secure` in production, so on plain
+  `http://<LAN-IP>` browsers dropped it and every request after login redirected to /login. `Secure`
+  is now set only when the request is https (`x-forwarded-proto`). Next 16.5.1 (16.4.3 is flagged
+  vulnerable and refuses to build); `effect` overridden to ^3.22.6 for the Prisma CLI.
 
 ## Next Steps
 - Deploy and point it at PCs running the updated PC Lock app.

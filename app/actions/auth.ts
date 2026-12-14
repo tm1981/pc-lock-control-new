@@ -29,10 +29,18 @@ function passwordMatches(given: string, expected: string): boolean {
   return timingSafeEqual(a, b)
 }
 
+/** Next sets x-forwarded-proto for direct requests; a TLS reverse proxy sets it to https. */
+function isHttps(headerStore: Headers): boolean {
+  const proto = headerStore.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase()
+  if (proto) return proto === 'https'
+  return headerStore.get('origin')?.startsWith('https://') ?? false
+}
+
 export async function login(prevState: { error: string } | null, formData: FormData) {
   const password = formData.get('password')
   const expectedPassword = process.env.APP_PASSWORD
-  const ip = (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim() || 'local'
+  const headerStore = await headers()
+  const ip = headerStore.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local'
 
   const recent = recentFailures(ip)
   if (recent.length >= MAX_FAILS) {
@@ -49,8 +57,9 @@ export async function login(prevState: { error: string } | null, formData: FormD
   const cookieStore = await cookies()
   cookieStore.set(SESSION_COOKIE, await createSessionToken(), {
     httpOnly: true,
-    // Set INSECURE_COOKIES=true when serving production over plain http on a LAN
-    secure: process.env.NODE_ENV === 'production' && process.env.INSECURE_COOKIES !== 'true',
+    // Browsers silently drop Secure cookies on plain http (e.g. http://192.168.x.x), which made
+    // every request after login bounce back to /login. Only mark it Secure when served over https.
+    secure: isHttps(headerStore) && process.env.INSECURE_COOKIES !== 'true',
     sameSite: 'lax',
     path: '/',
     maxAge: SESSION_MAX_AGE_SECONDS,
